@@ -185,6 +185,32 @@
     .badge-amber  { background: var(--amber-l);  color: var(--amber); }
     .badge-blue   { background: var(--accent-l); color: var(--accent); }
 
+    /* ── Guide ── */
+    .guide-step { display: flex; gap: 1rem; margin-bottom: 1.5rem; }
+    .guide-num  { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+    .guide-body h3 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: .35rem; }
+    .guide-body p  { font-size: 13px; color: var(--muted); line-height: 1.65; margin-bottom: .5rem; }
+    .guide-body p:last-child { margin-bottom: 0; }
+    .guide-tip  { background: var(--accent-l); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; padding: .6rem .85rem; font-size: 12px; color: var(--accent); margin-top: .5rem; line-height: 1.6; }
+    .guide-warn { background: var(--amber-l);  border-left: 3px solid var(--amber);  border-radius: 0 6px 6px 0; padding: .6rem .85rem; font-size: 12px; color: var(--amber); margin-top: .5rem; line-height: 1.6; }
+    .guide-example { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: .85rem 1rem; margin-top: .6rem; font-size: 13px; }
+    .guide-example .ex-label { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: .4rem; }
+    .guide-example table { width: 100%; font-size: 12px; border-collapse: collapse; }
+    .guide-example td { padding: 3px 0; vertical-align: top; }
+    .guide-example td:first-child { color: var(--muted); width: 46%; }
+    .guide-example td:last-child  { color: var(--text);  font-weight: 500; }
+    .guide-cta { display: inline-flex; align-items: center; gap: 6px; margin-top: .75rem; padding: 7px 14px; background: var(--accent); color: #fff; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; }
+    .guide-cta:hover { opacity: .88; }
+    .faq-item { border-bottom: 1px solid var(--border); padding: .85rem 0; }
+    .faq-item:last-child { border-bottom: none; }
+    .faq-q { font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .faq-a { font-size: 13px; color: var(--muted); line-height: 1.65; margin-top: .5rem; display: none; }
+    .faq-a.open { display: block; }
+    .checklist { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: .5rem; }
+    .checklist li { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .checklist li i { color: var(--green); margin-top: 2px; flex-shrink: 0; }
+    .bank-pill { display: inline-flex; align-items: center; gap: 5px; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px; font-size: 12px; font-weight: 500; color: var(--text); margin: 2px; }
+
     /* ── Responsive ── */
     @media (max-width: 768px) {
       .app { grid-template-columns: 1fr; }
@@ -208,6 +234,7 @@
       <div class="nav-item active" onclick="showPage('planner', this)"><i class="fa-solid fa-sliders"></i> Planner</div>
       <div class="nav-item" onclick="showPage('portfolio', this)"><i class="fa-solid fa-briefcase"></i> My portfolio</div>
       <div class="nav-item" onclick="showPage('compare', this)"><i class="fa-solid fa-scale-balanced"></i> Compare funds</div>
+      <div class="nav-item" onclick="showPage('guide', this)"><i class="fa-solid fa-book-open"></i> How to start a plan</div>
     </div>
 
     <div class="nav-section" style="margin-top:.5rem">
@@ -384,6 +411,164 @@
           </table>
         </div>
       </div>
+    </div>
+
+    <!-- ── Guide page ── -->
+    <div id="page-guide" class="tab-panel">
+      <p class="page-title">How to start a plan with your bank</p>
+      <p class="page-sub">A practical walkthrough — from your first conversation with an advisor to entering numbers into this planner.</p>
+
+      <!-- Step 1 -->
+      <div class="card">
+        <div class="guide-step">
+          <div class="guide-num">1</div>
+          <div class="guide-body">
+            <h3>Know what you're buying — find your fund's Fundserv code</h3>
+            <p>Every Canadian mutual fund has a unique Fundserv code (e.g. <strong>RBF460</strong>). Ask your advisor for it, or look it up on your bank's fund fact sheet. You need this to track the fund here and to look up daily NAVs.</p>
+            <p>Where to find fund codes by bank:</p>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin:.5rem 0">
+              <span class="bank-pill"><i class="fa-solid fa-building-columns" style="color:var(--accent)"></i> RBC — starts with RBF</span>
+              <span class="bank-pill"><i class="fa-solid fa-building-columns" style="color:var(--green)"></i> TD — starts with TDB</span>
+              <span class="bank-pill"><i class="fa-solid fa-building-columns" style="color:var(--amber)"></i> BMO — starts with BMO</span>
+              <span class="bank-pill"><i class="fa-solid fa-building-columns" style="color:var(--red)"></i> CIBC — starts with CIB</span>
+              <span class="bank-pill"><i class="fa-solid fa-building-columns" style="color:var(--muted)"></i> Scotiabank — starts with BNS</span>
+            </div>
+            <div class="guide-tip"><i class="fa-solid fa-lightbulb"></i> Ask your advisor: <em>"Can you give me the Fundserv code and the latest Fund Facts document for this fund?"</em> They are legally required to provide it.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="card">
+        <div class="guide-step">
+          <div class="guide-num">2</div>
+          <div class="guide-body">
+            <h3>Understand the two fees you will actually pay</h3>
+            <p>Canadian mutual funds have two types of fees that affect your real return. Both appear in the Fund Facts document.</p>
+            <div class="guide-example">
+              <div class="ex-label">Fee breakdown</div>
+              <table>
+                <tr><td>MER (Management Expense Ratio)</td><td>Annual fee deducted from the fund daily — already baked into the NAV you see. Typical range: 0.33% (index) to 2.5% (actively managed). This is modelled as the <strong>Annual fee / MER</strong> field in the planner.</td></tr>
+                <tr><td style="padding-top:10px">Sales charge / Entry fee</td><td style="padding-top:10px">One-time fee charged when you first invest. Most banks now offer <em>no-load</em> funds (0%). Front-end loads are typically 0–5%. This is the <strong>One-time entry fee</strong> field in the planner.</td></tr>
+              </table>
+            </div>
+            <div class="guide-warn"><i class="fa-solid fa-triangle-exclamation"></i> <strong>Deferred Sales Charges (DSC)</strong> were banned in Canada in June 2022 — if any advisor still mentions them, that is a red flag.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="card">
+        <div class="guide-step">
+          <div class="guide-num">3</div>
+          <div class="guide-body">
+            <h3>Decide on your initial contribution and monthly top-up</h3>
+            <p>Most bank mutual funds have a minimum initial investment of <strong>$500–$1,000</strong>. After that, you can set up a Pre-Authorized Contribution (PAC) — an automatic monthly transfer from your chequing account into the fund.</p>
+            <div class="guide-example">
+              <div class="ex-label">Example first-meeting numbers</div>
+              <table>
+                <tr><td>Initial lump sum</td><td>$5,000 (one time)</td></tr>
+                <tr><td>Entry fee</td><td>0% (no-load fund)</td></tr>
+                <tr><td>Monthly PAC</td><td>$300/month</td></tr>
+                <tr><td>Fund chosen</td><td>TD Canadian Index (TDB622) — 7.8% avg, 0.33% MER</td></tr>
+                <tr><td>Horizon</td><td>25 years</td></tr>
+              </table>
+            </div>
+            <button class="guide-cta" onclick="loadExamplePlan()"><i class="fa-solid fa-arrow-right"></i> Load this example into the planner</button>
+            <div class="guide-tip" style="margin-top:.85rem"><i class="fa-solid fa-lightbulb"></i> PAC amounts as low as $25/month are accepted at most banks. Starting small is better than not starting.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="card">
+        <div class="guide-step">
+          <div class="guide-num">4</div>
+          <div class="guide-body">
+            <h3>Calculate your plan in the planner before the meeting</h3>
+            <p>Before you sit down with an advisor, run your numbers here so you walk in knowing your target outcome. The planner shows you the real net-of-fee projection — bank projections often show gross returns without subtracting MER.</p>
+            <ol style="margin-left:1.1rem;font-size:13px;color:var(--muted);line-height:2">
+              <li>Go to <strong>Compare funds</strong> to pick the fund with the best net return for your bank.</li>
+              <li>Come back to the <strong>Planner</strong> and select that fund.</li>
+              <li>Enter your initial amount and the entry fee your branch charges.</li>
+              <li>Set your monthly PAC amount and your horizon (years to retirement or goal).</li>
+              <li>Use <strong>Add contribution plan</strong> to model future raises — e.g. "at year 3 I'll increase to $500/mo".</li>
+              <li>Click <strong>Save plan</strong> and bring the projected value to your advisor meeting.</li>
+            </ol>
+            <div class="guide-tip" style="margin-top:.85rem"><i class="fa-solid fa-lightbulb"></i> Ask your advisor: <em>"Can you match or beat a net-of-MER annual return of X% for a similar risk profile?"</em> — then show them the Compare funds table.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 5 -->
+      <div class="card">
+        <div class="guide-step">
+          <div class="guide-num">5</div>
+          <div class="guide-body">
+            <h3>Track your real transactions here after you invest</h3>
+            <p>Once you've bought in, record each transaction so your <strong>My portfolio</strong> page shows your actual return, not just a projection.</p>
+            <div class="guide-example">
+              <div class="ex-label">CLI commands to record your first purchase</div>
+              <div style="font-family:monospace;font-size:12px;background:var(--bg);border-radius:6px;padding:.75rem;margin-top:.35rem;color:var(--text);line-height:1.9">
+                <span style="color:var(--muted)"># Register the fund once</span><br>
+                python insert_transaction.py add-fund --code TDB622 --name "TD Canadian Index" --bank TD<br><br>
+                <span style="color:var(--muted)"># Record your initial purchase (check your confirmation slip for exact units)</span><br>
+                python insert_transaction.py buy --fund TDB622 --date 2025-01-15 --amount 5000 --units 284.37 --nav 17.59<br><br>
+                <span style="color:var(--muted)"># Record each monthly PAC the same way</span><br>
+                python insert_transaction.py buy --fund TDB622 --date 2025-02-15 --amount 300 --units 16.89 --nav 17.76
+              </div>
+            </div>
+            <p style="margin-top:.75rem">Your units and NAV will be on the trade confirmation email your bank sends within 2 business days of each transaction.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-circle-question"></i> Common questions</div>
+        <div id="faqList">
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">What is a NAV and how does it change? <i class="fa-solid fa-chevron-down"></i></div>
+            <div class="faq-a">Net Asset Value (NAV) is the price of one unit of the fund. It is calculated each business day after 4 PM ET by dividing the total value of the fund's holdings by the number of units outstanding. When the stocks or bonds inside the fund go up, the NAV goes up. Your return is simply: <em>(current NAV − NAV when you bought) × units you hold</em>.</div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">How do I find out how many units I own? <i class="fa-solid fa-chevron-down"></i></div>
+            <div class="faq-a">Every trade confirmation your bank sends shows the number of units purchased and the NAV on trade date. Your online banking account summary also shows a running unit balance. If you have multiple purchases, your total units is simply the sum of all units bought minus any units sold.</div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">Should I choose an index fund or an actively managed fund? <i class="fa-solid fa-chevron-down"></i></div>
+            <div class="faq-a">Index funds (like TD Canadian Index TDB622 at 0.33% MER) passively track a market index. Active funds (like RBC Canadian Equity RBF460 at 2.05% MER) have a manager trying to beat the index. Over 20 years, the MER difference compounds dramatically — use the Compare funds page to see the dollar impact. Research consistently shows most active funds underperform their index over long periods, net of fees.</div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">What is a TFSA vs RRSP and which should I use for this? <i class="fa-solid fa-chevron-down"></i></div>
+            <div class="faq-a">Both shelter your mutual fund gains from tax while inside the account. <strong>TFSA</strong>: contributions are after-tax, withdrawals are tax-free, and room accumulates at $7,000/year (2025). Best for shorter-term goals or if you expect lower income now than in retirement. <strong>RRSP</strong>: contributions are tax-deductible now, but withdrawals are taxed as income. Best if you're in a high tax bracket today and expect a lower rate in retirement. Your bank advisor can open a mutual fund account inside either — ask them to do so before investing.</div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">What happens if I miss a monthly PAC payment? <i class="fa-solid fa-chevron-down"></i></div>
+            <div class="faq-a">If your chequing account doesn't have enough funds on the PAC date, most banks will simply skip that month's contribution and try again next month. There is usually no penalty for a missed PAC, but you should log into online banking to reschedule it if needed. Repeated NSF events may cause your bank to cancel the PAC plan.</div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">Can I switch funds without selling and rebuying? <i class="fa-solid fa-chevron-down"></i></div>
+            <div class="faq-a">Yes — within the same fund family (e.g. RBC to RBC) most banks allow a <em>switch</em> at no charge, which moves units from one fund to another without triggering a taxable sale. Switching between fund families (e.g. RBC to TD) requires a redemption and repurchase, which is a taxable event outside a TFSA/RRSP.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Checklist -->
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-clipboard-check"></i> Before your first advisor meeting</div>
+        <ul class="checklist">
+          <li><i class="fa-solid fa-circle-check"></i> Know your investment amount and monthly PAC budget</li>
+          <li><i class="fa-solid fa-circle-check"></i> Know your time horizon (years until you need the money)</li>
+          <li><i class="fa-solid fa-circle-check"></i> Run the Compare funds page and note the top 2–3 funds at your bank</li>
+          <li><i class="fa-solid fa-circle-check"></i> Save a plan in the Planner with your projected outcome to show the advisor</li>
+          <li><i class="fa-solid fa-circle-check"></i> Ask for the Fund Facts sheet for any fund they recommend</li>
+          <li><i class="fa-solid fa-circle-check"></i> Confirm whether the account will be inside a TFSA or RRSP</li>
+          <li><i class="fa-solid fa-circle-check"></i> Confirm the entry fee is 0% (no-load)</li>
+          <li><i class="fa-solid fa-circle-check"></i> Ask for the Fundserv code so you can track it here</li>
+        </ul>
+      </div>
+
     </div>
 
   </main>
@@ -787,6 +972,27 @@ async function deleteSavedPlan(id, name){
   await fetch('/api/plans/'+id, {method:'DELETE'});
   toast('"'+name+'" deleted.');
   loadSavedPlans();
+}
+
+/* ── Guide helpers ────────────────────────────────────────────────────────── */
+function toggleFaq(el){
+  const ans = el.nextElementSibling;
+  const icon = el.querySelector('i');
+  ans.classList.toggle('open');
+  icon.style.transform = ans.classList.contains('open') ? 'rotate(180deg)' : '';
+}
+
+function loadExamplePlan(){
+  document.getElementById('initAmt').value  = 5000;
+  document.getElementById('initFee').value  = 0;
+  document.getElementById('monthTop').value = 300;
+  document.getElementById('horizon').value  = 25;
+  document.getElementById('hOut').textContent = '25 yrs';
+  selectedFunds = new Set(['TDB622']);
+  plans = [];
+  renderFundGrid(); renderPlans(); recalc();
+  showPage('planner', document.querySelector('.nav-item'));
+  toast('Example plan loaded — see the Planner.');
 }
 
 /* ── Init ─────────────────────────────────────────────────────────────────── */
