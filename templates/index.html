@@ -379,12 +379,22 @@
     <div id="page-portfolio" class="tab-panel">
       <p class="page-title">My portfolio</p>
       <p class="page-sub">Live summary of your recorded holdings and transactions.</p>
+
+      <!-- NAV status bar -->
+      <div id="navStatusBar" style="display:none;align-items:center;gap:10px;padding:.65rem 1rem;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);margin-bottom:1.25rem;font-size:13px">
+        <span id="navStatusIcon" style="font-size:15px"></span>
+        <span id="navStatusText" style="flex:1;color:var(--muted)"></span>
+        <button class="btn btn-sm" id="navRefreshBtn" onclick="triggerNavRefresh()">
+          <i class="fa-solid fa-rotate-right" id="navRefreshIcon"></i> Refresh prices
+        </button>
+      </div>
+
       <div class="metric-grid" id="portMetrics"></div>
       <div class="card">
         <div class="card-title"><i class="fa-solid fa-list"></i> Holdings</div>
         <div class="table-scroll">
           <table>
-            <thead><tr><th>Fund</th><th>Bank</th><th style="text-align:right">Units</th><th style="text-align:right">Principal</th><th style="text-align:right">Curr. value</th><th style="text-align:right">Return $</th><th style="text-align:right">Return %</th></tr></thead>
+            <thead><tr><th>Fund</th><th>Bank</th><th style="text-align:right">Units</th><th style="text-align:right">Principal</th><th style="text-align:right">Curr. value</th><th style="text-align:right">NAV</th><th style="text-align:right">Return $</th><th style="text-align:right">Return %</th></tr></thead>
             <tbody id="portBody"></tbody>
           </table>
         </div>
@@ -883,8 +893,68 @@ function renderCompare(){
 }
 
 /* ── Portfolio page ───────────────────────────────────────────────────────── */
+let _pollTimer = null;
+
 async function loadPortfolio(){
-  const res = await fetch('/api/portfolio/summary');
+  await renderPortfolioTable();
+  // check NAV staleness after table is visible — non-blocking
+  setTimeout(checkNavStatus, 200);
+}
+
+async function checkNavStatus(){
+  const res  = await fetch('/api/nav-status');
+  const data = await res.json();
+  const bar  = document.getElementById('navStatusBar');
+  const icon = document.getElementById('navStatusIcon');
+  const text = document.getElementById('navStatusText');
+  const btn  = document.getElementById('navRefreshBtn');
+  const spin = document.getElementById('navRefreshIcon');
+
+  bar.style.display = 'flex';
+
+  if(data.running){
+    icon.textContent = '⏳';
+    text.textContent = 'Fetching live NAVs from Globe & Mail…';
+    btn.disabled = true;
+    spin.className = 'fa-solid fa-rotate-right fa-spin';
+    _pollTimer = setTimeout(async () => { await checkNavStatus(); await renderPortfolioTable(); }, 5000);
+    return;
+  }
+
+  btn.disabled = false;
+  spin.className = 'fa-solid fa-rotate-right';
+
+  if(data.stale){
+    icon.textContent = '🟡';
+    text.innerHTML = `Prices not yet updated for today (${data.today}). <strong>Refreshing automatically…</strong>`;
+    // slight delay so the UI renders the status bar before scraping starts
+    setTimeout(triggerNavRefresh, 500);
+  } else {
+    const updated = data.finished_at || (Object.values(data.nav_map)[0]?.date ?? '');
+    icon.textContent = '🟢';
+    text.textContent = `Prices current as of ${data.today}${data.finished_at ? ' · refreshed at ' + data.finished_at : ''}.`;
+  }
+}
+
+async function triggerNavRefresh(){
+  const spin = document.getElementById('navRefreshIcon');
+  const btn  = document.getElementById('navRefreshBtn');
+  const text = document.getElementById('navStatusText');
+  const icon = document.getElementById('navStatusIcon');
+
+  btn.disabled = true;
+  spin.className = 'fa-solid fa-rotate-right fa-spin';
+  icon.textContent = '⏳';
+  text.textContent = 'Fetching live NAVs from Globe & Mail…';
+
+  await fetch('/api/refresh-navs', {method:'POST'});
+
+  clearTimeout(_pollTimer);
+  _pollTimer = setTimeout(async () => { await checkNavStatus(); await renderPortfolioTable(); }, 5000);
+}
+
+async function renderPortfolioTable(){
+  const res  = await fetch('/api/portfolio/summary');
   const data = await res.json();
 
   let totInv=0, totVal=0;
@@ -900,7 +970,7 @@ async function loadPortfolio(){
 
   const tbody = document.getElementById('portBody');
   tbody.innerHTML='';
-  if(!data.length){ tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--muted)">No holdings found. Use the CLI to add transactions.</td></tr>'; return; }
+  if(!data.length){ tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--muted)">No holdings found. Use the CLI to add transactions.</td></tr>'; return; }
   data.forEach(r => {
     const tr = document.createElement('tr');
     const gClass = r.gain_dollar!==null ? (r.gain_dollar>=0?'pos':'neg') : '';
@@ -910,6 +980,7 @@ async function loadPortfolio(){
       <td class="num">${r.net_units.toFixed(4)}</td>
       <td class="num">${fmt(r.net_invested)}</td>
       <td class="num" style="font-weight:500">${r.current_value!==null?fmt(r.current_value):'—'}</td>
+      <td class="num" style="color:var(--muted)">${r.current_nav!==null?'$'+r.current_nav.toFixed(4):'—'}</td>
       <td class="num ${gClass}">${r.gain_dollar!==null?(r.gain_dollar>=0?'+':'')+fmt(r.gain_dollar):'—'}</td>
       <td class="num ${gClass}">${r.gain_pct!==null?fmtP(r.gain_pct):'—'}</td>
     `;

@@ -3,10 +3,13 @@ Flask web application for the Canadian Mutual Fund Portfolio Dashboard.
 Serves the interactive frontend and exposes a JSON API for all data operations.
 """
 
+import datetime
 import json
 import os
+import threading
 from flask import Flask, jsonify, render_template, request, abort
 from db import get_conn, init_db, seed_sample_data
+from scraper import fetch_nav
 
 app = Flask(__name__)
 app.config["JSON_SORT_KEYS"] = False
@@ -90,6 +93,83 @@ def delete_plan(plan_id):
     with get_conn() as conn:
         conn.execute("DELETE FROM saved_plans WHERE id=?", (plan_id,))
     return jsonify({"ok": True})
+
+
+# ── NAV refresh state (in-memory, single-process) ─────────────────────────────
+_refresh_lock = threading.Lock()
+_refresh_state = {"running": False, "results": [], "finished_at": None}
+
+
+@app.route("/api/nav-status")
+def nav_status():
+    """Return the last known NAV date per holding and whether a refresh is running."""
+    today = datetime.date.today().isoformat()
+    with get_conn() as conn:
+        funds = conn.execute(
+            "SELECT fund_code FROM holdings WHERE active=1"
+        ).fetchall()
+        latest = conn.execute("""
+            SELECT d.fund_code, d.date, d.nav
+            FROM daily_history d
+            INNER JOIN (
+                SELECT fund_code, MAX(date) AS latest FROM daily_history GROUP BY fund_code
+            ) m ON d.fund_code=m.fund_code AND d.date=m.latest
+        """).fetchall()
+
+    nav_map = {r["fund_code"]: {"date": r["date"], "nav": r["nav"]} for r in latest}
+    stale = any(
+        nav_map.get(f["fund_code"], {}).get("date") != today
+        for f in funds
+    )
+    return jsonify({
+        "running": _refresh_state["running"],
+        "stale": stale,
+        "today": today,
+        "finished_at": _refresh_state["finished_at"],
+        "results": _refresh_state["results"],
+        "nav_map": nav_map,
+    })
+
+
+@app.route("/api/refresh-navs", methods=["POST"])
+def refresh_navs():
+    """Kick off a background NAV scrape for all active holdings."""
+    with _refresh_lock:
+        if _refresh_state["running"]:
+            return jsonify({"ok": False, "message": "Refresh already in progress"}), 409
+        _refresh_state["running"] = True
+        _refresh_state["results"] = []
+        _refresh_state["finished_at"] = None
+
+    def _run():
+        today = datetime.date.today().isoformat()
+        with get_conn() as conn:
+            funds = conn.execute(
+                "SELECT fund_code FROM holdings WHERE active=1"
+            ).fetchall()
+
+        results = []
+        for f in funds:
+            code = f["fund_code"]
+            nav = fetch_nav(code)
+            if nav is not None:
+                with get_conn() as conn:
+                    conn.execute(
+                        "INSERT INTO daily_history(date, fund_code, nav) VALUES(?,?,?) "
+                        "ON CONFLICT(date, fund_code) DO UPDATE SET nav=excluded.nav",
+                        (today, code, nav),
+                    )
+                results.append({"fund_code": code, "nav": nav, "ok": True})
+            else:
+                results.append({"fund_code": code, "nav": None, "ok": False})
+
+        with _refresh_lock:
+            _refresh_state["running"] = False
+            _refresh_state["results"] = results
+            _refresh_state["finished_at"] = datetime.datetime.now().strftime("%H:%M:%S")
+
+    threading.Thread(target=_run, daemon=True).start()
+    return jsonify({"ok": True, "message": "Refresh started"}), 202
 
 
 # ── API: portfolio transactions (read-only summary for the dashboard) ──────────
