@@ -1,0 +1,5 @@
+date,fund_code,txn_type,amount_invested,units,nav_at_txn,notes
+2024-01-15,RBF460,Buy,5000.00,147.06,34.00,Initial lump sum
+2024-02-15,RBF460,Buy,500.00,14.37,34.80,Monthly SIP
+2024-03-01,TDB900,Buy,3000.00,299.97,10.001,Cash reserve
+2024-06-01,BMO116,Buy,4000.00,188.68,21.20,Initial position

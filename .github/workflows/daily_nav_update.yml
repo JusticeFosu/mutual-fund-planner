@@ -1,0 +1,53 @@
+name: Daily NAV Update
+
+on:
+  schedule:
+    # 9:00 PM EST = 02:00 UTC (EST = UTC-5)
+    # Runs Mon–Fri only
+    - cron: "0 2 * * 1-5"
+  workflow_dispatch:   # allows manual trigger from GitHub UI
+
+jobs:
+  update-nav:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore portfolio database
+        # The DB is stored as a GitHub Actions artifact from the previous run
+        # so prices accumulate across runs without committing binary files to git.
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          name: portfolio-db
+          path: data/
+        continue-on-error: true   # first run: no artifact yet, that's fine
+
+      - name: Run NAV refresh
+        run: python main.py --no-scrape
+        # Change to: python main.py
+        # once you are satisfied the scraper works in CI.
+
+      - name: Upload updated database
+        uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-db
+          path: data/portfolio.db
+          retention-days: 90
+
+      - name: Upload log
+        uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-log
+          path: logs/portfolio.log
+          retention-days: 30

@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+.venv/
+venv/
+.DS_Store
+
+# Keep the data folder but ignore the database file itself
+# (it will be on the Render persistent disk in production)
+data/portfolio.db
+logs/

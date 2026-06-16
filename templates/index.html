@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Canadian Mutual Fund Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #f5f5f4;
+      --surface:  #ffffff;
+      --surface2: #f9f9f8;
+      --border:   #e5e5e3;
+      --text:     #1c1c1a;
+      --muted:    #71716d;
+      --accent:   #185FA5;
+      --accent-l: #e6f1fb;
+      --green:    #1D9E75;
+      --green-l:  #e1f5ee;
+      --red:      #D85A30;
+      --red-l:    #faece7;
+      --amber:    #BA7517;
+      --amber-l:  #faeeda;
+      --radius:   10px;
+      --shadow:   0 1px 4px rgba(0,0,0,.07);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:       #1a1a18;
+        --surface:  #242422;
+        --surface2: #2c2c2a;
+        --border:   #3a3a38;
+        --text:     #f0f0ed;
+        --muted:    #9a9a96;
+        --accent:   #378ADD;
+        --accent-l: #0c3060;
+        --green:    #5DCAA5;
+        --green-l:  #04342c;
+        --red:      #F09595;
+        --red-l:    #4a1b0c;
+        --amber:    #EF9F27;
+        --amber-l:  #412402;
+      }
+    }
+
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6; min-height: 100vh; }
+
+    /* ── Layout ── */
+    .app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+    .sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 0; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .main { padding: 2rem; overflow-x: hidden; }
+
+    /* ── Sidebar ── */
+    .sidebar-logo { padding: 1.25rem 1.25rem 1rem; border-bottom: 1px solid var(--border); }
+    .sidebar-logo h1 { font-size: 15px; font-weight: 600; color: var(--text); }
+    .sidebar-logo p  { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .nav-section { padding: .75rem 1rem .25rem; }
+    .nav-label   { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+    .nav-item    { display: flex; align-items: center; gap: 8px; padding: 7px 10px; margin: 2px 0; border-radius: 7px; cursor: pointer; font-size: 13px; color: var(--muted); transition: background .12s, color .12s; }
+    .nav-item:hover, .nav-item.active { background: var(--accent-l); color: var(--accent); }
+    .nav-item i  { width: 16px; text-align: center; }
+
+    .sidebar-footer { margin-top: auto; padding: 1rem; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+
+    /* ── Cards ── */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.25rem; }
+    .card-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+    .card-title i { color: var(--accent); }
+
+    /* ── Metric grid ── */
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; margin-bottom: 1.25rem; }
+    .metric { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; }
+    .metric-label { font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+    .metric-val   { font-size: 22px; font-weight: 600; color: var(--text); line-height: 1.2; }
+    .metric-val.pos { color: var(--green); }
+    .metric-val.neg { color: var(--red); }
+    .metric-sub   { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* ── Fund cards ── */
+    .fund-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: 10px; margin-bottom: 1rem; }
+    .fund-card { border: 1.5px solid var(--border); border-radius: var(--radius); padding: .85rem 1rem; cursor: pointer; transition: border-color .15s, background .15s; position: relative; }
+    .fund-card:hover { border-color: var(--accent); }
+    .fund-card.active { border-color: var(--accent); background: var(--accent-l); }
+    .fund-card .fc-bank { font-size: 10px; font-weight: 600; letter-spacing: .05em; color: var(--muted); text-transform: uppercase; margin-bottom: 3px; }
+    .fund-card .fc-name { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+    .fund-card .fc-stats { display: flex; gap: 10px; font-size: 11px; }
+    .fund-card .fc-ret  { color: var(--green); font-weight: 500; }
+    .fund-card .fc-mer  { color: var(--red); }
+    .fund-card .fc-del  { position: absolute; top: 8px; right: 8px; font-size: 11px; color: var(--muted); cursor: pointer; display: none; }
+    .fund-card.custom .fc-del { display: block; }
+    .fund-card .fc-del:hover { color: var(--red); }
+    .fund-badge { position: absolute; top: 8px; right: 8px; font-size: 10px; background: var(--accent-l); color: var(--accent); padding: 1px 6px; border-radius: 4px; font-weight: 500; }
+
+    /* ── Form elements ── */
+    .form-row  { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .form-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 12px; font-weight: 500; color: var(--muted); }
+    input[type=text], input[type=number], select {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 7px;
+      color: var(--text); font-size: 13px; padding: 7px 10px; width: 100%;
+      transition: border-color .15s;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); transition: background .12s, border-color .12s; }
+    .btn:hover { background: var(--surface2); border-color: var(--accent); color: var(--accent); }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { opacity: .9; color: #fff; }
+    .btn-danger  { border-color: var(--red); color: var(--red); }
+    .btn-danger:hover { background: var(--red-l); }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    /* ── Plans list ── */
+    .plans-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+    .plan-row { display: flex; align-items: center; gap: 10px; padding: .6rem .9rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; }
+    .plan-tag { font-size: 11px; color: #fff; padding: 2px 8px; border-radius: 5px; font-weight: 600; flex-shrink: 0; }
+    .plan-desc { font-size: 13px; color: var(--text); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .plan-amt  { font-size: 13px; font-weight: 500; color: var(--green); flex-shrink: 0; }
+    .plan-del  { color: var(--muted); cursor: pointer; font-size: 13px; }
+    .plan-del:hover { color: var(--red); }
+
+    /* ── Saved plans sidebar ── */
+    .saved-plan-item { padding: .6rem .9rem; border-radius: 7px; cursor: pointer; font-size: 13px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; transition: background .12s; }
+    .saved-plan-item:hover { background: var(--surface2); }
+    .saved-plan-item .sp-name { color: var(--text); font-weight: 500; }
+    .saved-plan-item .sp-date { font-size: 11px; }
+    .saved-plan-item .sp-del  { font-size: 12px; color: var(--muted); cursor: pointer; flex-shrink: 0; }
+    .saved-plan-item .sp-del:hover { color: var(--red); }
+
+    /* ── Chart ── */
+    .chart-wrap { position: relative; width: 100%; height: 340px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
+    .legend span { display: flex; align-items: center; gap: 5px; }
+    .swatch { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+
+    /* ── Table ── */
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 8px 10px; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 7px 10px; border-bottom: 1px solid var(--border); color: var(--text); }
+    tr:last-child td { border-bottom: none; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.pos { color: var(--green); font-weight: 500; }
+    td.neg { color: var(--red);  font-weight: 500; }
+
+    /* ── Toast ── */
+    .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--text); color: var(--bg); padding: .6rem 1.1rem; border-radius: 8px; font-size: 13px; font-weight: 500; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; z-index: 999; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; gap: 4px; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
+    .tab { padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .12s, border-color .12s; }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Section headings ── */
+    .page-title { font-size: 20px; font-weight: 600; color: var(--text); margin-bottom: .25rem; }
+    .page-sub   { font-size: 13px; color: var(--muted); margin-bottom: 1.5rem; }
+
+    /* ── Divider ── */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 1.25rem 0; }
+
+    /* ── Slider row ── */
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    .slider-row input[type=range] { flex: 1; }
+    .slider-val { font-size: 13px; font-weight: 600; color: var(--text); min-width: 52px; text-align: right; }
+
+    /* ── Empty state ── */
+    .empty { text-align: center; padding: 2rem 1rem; color: var(--muted); font-size: 13px; }
+    .empty i { font-size: 28px; display: block; margin-bottom: .5rem; opacity: .4; }
+
+    /* ── Badge ── */
+    .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; }
+    .badge-green  { background: var(--green-l);  color: var(--green); }
+    .badge-red    { background: var(--red-l);    color: var(--red); }
+    .badge-amber  { background: var(--amber-l);  color: var(--amber); }
+    .badge-blue   { background: var(--accent-l); color: var(--accent); }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; }
+      .form-row, .form-row3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ══ Sidebar ══════════════════════════════════════════════════════════════ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h1><i class="fa-solid fa-chart-line" style="color:var(--accent);margin-right:6px"></i> Fund Planner</h1>
+      <p>Canadian mutual fund dashboard</p>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Views</div>
+      <div class="nav-item active" onclick="showPage('planner', this)"><i class="fa-solid fa-sliders"></i> Planner</div>
+      <div class="nav-item" onclick="showPage('portfolio', this)"><i class="fa-solid fa-briefcase"></i> My portfolio</div>
+      <div class="nav-item" onclick="showPage('compare', this)"><i class="fa-solid fa-scale-balanced"></i> Compare funds</div>
+    </div>
+
+    <div class="nav-section" style="margin-top:.5rem">
+      <div class="nav-label">Saved plans</div>
+      <div id="savedPlanNav" style="margin-top:4px"></div>
+    </div>
+
+    <div class="sidebar-footer">
+      NAVs sourced from Globe &amp; Mail.<br>For informational use only.
+    </div>
+  </aside>
+
+  <!-- ══ Main ═════════════════════════════════════════════════════════════════ -->
+  <main class="main">
+
+    <!-- ── Planner page ── -->
+    <div id="page-planner" class="tab-panel active">
+      <p class="page-title">Investment planner</p>
+      <p class="page-sub">Model growth over time across real Canadian bank fund models. Toggle funds to compare side by side.</p>
+
+      <!-- Step 1: Fund selection -->
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-building-columns"></i> 1. Choose fund models</div>
+        <div class="fund-grid" id="fundGrid"></div>
+
+        <hr class="divider">
+        <div class="card-title" style="margin-bottom:.75rem"><i class="fa-solid fa-plus"></i> Add a custom fund</div>
+        <div class="form-row3">
+          <div class="form-group">
+            <label>Fund name</label>
+            <input id="cName" type="text" placeholder="e.g. My Bank Growth Fund">
+          </div>
+          <div class="form-group">
+            <label>Avg. annual return (%)</label>
+            <input id="cReturn" type="number" placeholder="7.5" step="0.1" min="0" max="30">
+          </div>
+          <div class="form-group">
+            <label>Annual fee / MER (%)</label>
+            <input id="cFee" type="number" placeholder="1.85" step="0.01" min="0" max="5">
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addCustomFund()"><i class="fa-solid fa-plus"></i> Add fund</button>
+        <p id="fundErr" style="color:var(--red);font-size:12px;margin-top:6px;display:none">Please fill in all custom fund fields.</p>
+      </div>
+
+      <!-- Step 2: Parameters -->
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-dollar-sign"></i> 2. Investment parameters</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Initial investment (CAD)</label>
+            <input id="initAmt" type="number" value="10000" step="500" min="0" oninput="recalc()">
+          </div>
+          <div class="form-group">
+            <label>One-time entry fee (%)</label>
+            <input id="initFee" type="number" value="1.5" step="0.1" min="0" max="10" oninput="recalc()">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Investment horizon</label>
+            <div class="slider-row" style="margin-top:6px">
+              <input type="range" id="horizon" min="1" max="40" value="20" step="1"
+                     oninput="document.getElementById('hOut').textContent=this.value+' yrs';recalc()">
+              <span class="slider-val" id="hOut">20 yrs</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Base monthly top-up (CAD)</label>
+            <input id="monthTop" type="number" value="500" step="100" min="0" oninput="recalc()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Contribution plans -->
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-calendar-plus"></i> 3. Contribution change plans</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:.85rem">Add events where your monthly contribution changes — salary raises, pension starts, inheritance, etc.</p>
+        <div class="plans-list" id="plansList">
+          <div class="empty"><i class="fa-solid fa-calendar-xmark"></i>No plans yet.</div>
+        </div>
+        <div class="form-row3" style="margin-bottom:8px">
+          <div class="form-group">
+            <label>Starting at year</label>
+            <input id="pYear" type="number" value="5" min="1" max="40" step="1">
+          </div>
+          <div class="form-group">
+            <label>Additional CAD / month</label>
+            <input id="pAmt" type="number" value="300" min="0" step="50">
+          </div>
+          <div class="form-group">
+            <label>Label</label>
+            <input id="pLabel" type="text" placeholder="e.g. Salary raise">
+          </div>
+        </div>
+        <button class="btn btn-sm" onclick="addPlan()"><i class="fa-solid fa-plus"></i> Add plan</button>
+        <p id="planErr" style="color:var(--red);font-size:12px;margin-top:6px;display:none">Starting year must be within the investment horizon.</p>
+      </div>
+
+      <!-- Results -->
+      <div class="metric-grid" id="metricCards">
+        <div class="metric"><div class="metric-label">Projected value</div><div class="metric-val" id="mFinal">—</div><div class="metric-sub" id="mFinalSub"></div></div>
+        <div class="metric"><div class="metric-label">Total contributed</div><div class="metric-val" id="mContrib">—</div></div>
+        <div class="metric"><div class="metric-label">Total fees paid</div><div class="metric-val" id="mFees" style="color:var(--red)">—</div></div>
+        <div class="metric"><div class="metric-label">Investment gains</div><div class="metric-val pos" id="mGain">—</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="justify-content:space-between">
+          <span><i class="fa-solid fa-chart-area"></i> Growth projection</span>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-sm" onclick="openSavePlan()"><i class="fa-solid fa-floppy-disk"></i> Save plan</button>
+          </div>
+        </div>
+        <div class="legend" id="chartLegend"></div>
+        <div class="chart-wrap">
+          <canvas id="growthChart" role="img" aria-label="Portfolio growth over time for selected fund models">Portfolio growth chart.</canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-table"></i> Year-by-year schedule <span style="font-size:12px;color:var(--muted);font-weight:400;margin-left:6px" id="schedFundName"></span></div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th style="text-align:right">Contrib. (cum.)</th>
+                <th style="text-align:right">Fees paid (cum.)</th>
+                <th style="text-align:right">Portfolio value</th>
+                <th style="text-align:right">Total gain $</th>
+                <th style="text-align:right">Gain %</th>
+              </tr>
+            </thead>
+            <tbody id="schedBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Portfolio page ── -->
+    <div id="page-portfolio" class="tab-panel">
+      <p class="page-title">My portfolio</p>
+      <p class="page-sub">Live summary of your recorded holdings and transactions.</p>
+      <div class="metric-grid" id="portMetrics"></div>
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-list"></i> Holdings</div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Fund</th><th>Bank</th><th style="text-align:right">Units</th><th style="text-align:right">Principal</th><th style="text-align:right">Curr. value</th><th style="text-align:right">Return $</th><th style="text-align:right">Return %</th></tr></thead>
+            <tbody id="portBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div style="margin-top:.5rem;font-size:12px;color:var(--muted)">
+        <i class="fa-solid fa-circle-info"></i> Add transactions via the CLI: <code style="background:var(--surface2);padding:1px 5px;border-radius:4px">python insert_transaction.py buy --fund RBF460 --date 2024-01-15 --amount 5000 --units 147.06</code>
+      </div>
+    </div>
+
+    <!-- ── Compare page ── -->
+    <div id="page-compare" class="tab-panel">
+      <p class="page-title">Compare funds</p>
+      <p class="page-sub">Same $10,000 initial investment over 20 years at each fund's historical average return, net of MER.</p>
+      <div class="card">
+        <div class="chart-wrap" style="height:400px">
+          <canvas id="compareChart" role="img" aria-label="Bar chart comparing projected 20-year value of $10,000 across all funds">Fund comparison chart.</canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-scroll">
+          <table id="compareTable">
+            <thead><tr><th>Fund</th><th>Bank</th><th style="text-align:right">Avg return</th><th style="text-align:right">MER</th><th style="text-align:right">Net return</th><th style="text-align:right">20yr value of $10k</th><th style="text-align:right">Total gain</th></tr></thead>
+            <tbody id="compareBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── Save plan modal ── -->
+<div id="modalBackdrop" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:center;justify-content:center">
+  <div style="background:var(--surface);border-radius:var(--radius);padding:1.5rem;width:340px;border:1px solid var(--border)">
+    <p style="font-size:15px;font-weight:600;margin-bottom:1rem">Save this plan</p>
+    <div class="form-group" style="margin-bottom:1rem">
+      <label>Plan name</label>
+      <input id="saveNameInput" type="text" placeholder="e.g. Conservative 20yr">
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-sm" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="savePlan()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+/* ── Data ─────────────────────────────────────────────────────────────────── */
+const BANK_FUNDS = [
+  {code:'RBF460', name:'RBC Canadian Equity',    bank:'RBC',        ret:7.2,  mer:2.05, color:'#185FA5'},
+  {code:'RBF556', name:'RBC Global Equity',      bank:'RBC',        ret:8.1,  mer:2.20, color:'#378ADD'},
+  {code:'TDB902', name:'TD Balanced Growth',     bank:'TD',         ret:6.5,  mer:1.90, color:'#0F6E56'},
+  {code:'TDB622', name:'TD Canadian Index',      bank:'TD',         ret:7.8,  mer:0.33, color:'#1D9E75'},
+  {code:'BMO277', name:'BMO Monthly Income',     bank:'BMO',        ret:5.8,  mer:1.75, color:'#854F0B'},
+  {code:'BMO116', name:'BMO Canadian Balanced',  bank:'BMO',        ret:5.5,  mer:1.65, color:'#EF9F27'},
+  {code:'CIB610', name:'CIBC Canadian Bond',     bank:'CIBC',       ret:4.2,  mer:1.20, color:'#993C1D'},
+  {code:'CIB730', name:'CIBC Global Equity',     bank:'CIBC',       ret:7.5,  mer:2.10, color:'#D85A30'},
+  {code:'BNS280', name:'Scotia Balanced',        bank:'Scotiabank', ret:6.0,  mer:1.85, color:'#533AB7'},
+  {code:'BNS320', name:'Scotia Canadian Eq.',    bank:'Scotiabank', ret:7.0,  mer:1.95, color:'#AFA9EC'},
+];
+
+const PLAN_COLORS = ['#185FA5','#0F6E56','#993C1D','#533AB7','#D85A30','#854F0B'];
+
+let allFunds = [...BANK_FUNDS];
+let selectedFunds = new Set(['RBF460','TDB622']);
+let plans = [];
+let growthChart = null;
+let compareChart = null;
+
+/* ── Helpers ──────────────────────────────────────────────────────────────── */
+const fmt   = n => '$' + Math.round(n).toLocaleString('en-CA');
+const fmtP  = n => (n >= 0 ? '+' : '') + Number(n).toFixed(1) + '%';
+function toast(msg, dur=2500){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+/* ── Page navigation ──────────────────────────────────────────────────────── */
+function showPage(id, el){
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  if(id === 'portfolio') loadPortfolio();
+  if(id === 'compare')   renderCompare();
+}
+
+/* ── Fund grid ────────────────────────────────────────────────────────────── */
+function renderFundGrid(){
+  const g = document.getElementById('fundGrid');
+  g.innerHTML = '';
+  allFunds.forEach(f => {
+    const card = document.createElement('div');
+    const isCustom = !BANK_FUNDS.find(b => b.code === f.code);
+    card.className = 'fund-card' + (selectedFunds.has(f.code)?' active':'') + (isCustom?' custom':'');
+    card.innerHTML = `
+      <div class="fc-bank">${f.bank}</div>
+      <div class="fc-name">${f.name}</div>
+      <div class="fc-stats">
+        <span class="fc-ret"><i class="fa-solid fa-arrow-trend-up"></i> ${f.ret}%</span>
+        <span class="fc-mer"><i class="fa-solid fa-minus"></i> ${f.mer}% MER</span>
+      </div>
+      ${isCustom ? `<span class="fc-del" onclick="event.stopPropagation();deleteCustomFund('${f.code}')"><i class="fa-solid fa-trash"></i></span>` : ''}
+    `;
+    card.onclick = () => {
+      if(selectedFunds.has(f.code)) selectedFunds.delete(f.code);
+      else selectedFunds.add(f.code);
+      renderFundGrid(); recalc();
+    };
+    g.appendChild(card);
+  });
+}
+
+/* ── Custom funds ─────────────────────────────────────────────────────────── */
+async function loadCustomFunds(){
+  const res = await fetch('/api/custom-funds');
+  const data = await res.json();
+  data.forEach(f => {
+    if(!allFunds.find(x => x.code === f.code)){
+      allFunds.push({code:f.code, name:f.name, bank:'Custom', ret:f.avg_return, mer:f.mer, color:PLAN_COLORS[allFunds.length%PLAN_COLORS.length]});
+    }
+  });
+  renderFundGrid();
+}
+
+async function addCustomFund(){
+  const name = document.getElementById('cName').value.trim();
+  const ret  = parseFloat(document.getElementById('cReturn').value);
+  const mer  = parseFloat(document.getElementById('cFee').value);
+  if(!name || isNaN(ret) || isNaN(mer)){ document.getElementById('fundErr').style.display='block'; return; }
+  document.getElementById('fundErr').style.display='none';
+  const code = 'CUST' + Date.now();
+  await fetch('/api/custom-funds', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({code, name, avg_return:ret, mer})});
+  const color = PLAN_COLORS[allFunds.length % PLAN_COLORS.length];
+  allFunds.push({code, name, bank:'Custom', ret, mer, color});
+  selectedFunds.add(code);
+  document.getElementById('cName').value='';
+  document.getElementById('cReturn').value='';
+  document.getElementById('cFee').value='';
+  renderFundGrid(); recalc();
+  toast('Custom fund added.');
+}
+
+async function deleteCustomFund(code){
+  await fetch('/api/custom-funds/'+code, {method:'DELETE'});
+  allFunds = allFunds.filter(f => f.code !== code);
+  selectedFunds.delete(code);
+  renderFundGrid(); recalc();
+  toast('Fund removed.');
+}
+
+/* ── Plans ────────────────────────────────────────────────────────────────── */
+function renderPlans(){
+  const el = document.getElementById('plansList');
+  if(!plans.length){
+    el.innerHTML = '<div class="empty"><i class="fa-solid fa-calendar-xmark"></i>No contribution plans yet. Add one below.</div>';
+    return;
+  }
+  el.innerHTML = '';
+  plans.forEach((p,i) => {
+    const div = document.createElement('div');
+    div.className = 'plan-row';
+    div.innerHTML = `
+      <span class="plan-tag" style="background:${PLAN_COLORS[i%PLAN_COLORS.length]}">Yr ${p.year}+</span>
+      <span class="plan-desc">${p.label}</span>
+      <span class="plan-amt">+${fmt(p.amt)}/mo</span>
+      <i class="fa-solid fa-trash plan-del" onclick="removePlan(${i})" title="Remove"></i>
+    `;
+    el.appendChild(div);
+  });
+}
+
+function addPlan(){
+  const yr  = parseInt(document.getElementById('pYear').value);
+  const amt = parseFloat(document.getElementById('pAmt').value);
+  const lbl = document.getElementById('pLabel').value.trim() || 'Extra contribution';
+  const horizon = parseInt(document.getElementById('horizon').value);
+  if(isNaN(yr)||yr<1||yr>horizon||isNaN(amt)||amt<0){ document.getElementById('planErr').style.display='block'; return; }
+  document.getElementById('planErr').style.display='none';
+  plans.push({year:yr, amt, label:lbl});
+  plans.sort((a,b) => a.year-b.year);
+  renderPlans(); recalc();
+}
+
+function removePlan(i){ plans.splice(i,1); renderPlans(); recalc(); }
+
+/* ── Core growth calculation ──────────────────────────────────────────────── */
+function calcGrowth(fund){
+  const init    = parseFloat(document.getElementById('initAmt').value)||0;
+  const entry   = parseFloat(document.getElementById('initFee').value)||0;
+  const baseTop = parseFloat(document.getElementById('monthTop').value)||0;
+  const years   = parseInt(document.getElementById('horizon').value)||20;
+
+  const netInit = init * (1 - entry/100);
+  const mer     = fund.mer/100;
+  const netR    = (fund.ret/100) - mer;
+  const mR      = netR/12;
+
+  let val = netInit;
+  let totalContrib = init;
+  let totalFees    = init * (entry/100);
+  const sched = [];
+
+  for(let y=1; y<=years; y++){
+    let monthTop = baseTop;
+    plans.forEach(p => { if(y >= p.year) monthTop += p.amt; });
+    let yearFees = 0;
+    for(let m=0; m<12; m++){
+      const before = val;
+      val = val*(1+mR) + monthTop;
+      yearFees += before * (mer/12);
+    }
+    totalContrib += monthTop*12;
+    totalFees    += yearFees;
+    sched.push({year:y, contrib:Math.round(totalContrib), fees:Math.round(totalFees), val:Math.round(val), gain:Math.round(val-totalContrib), gainPct: totalContrib>0 ? ((val-totalContrib)/totalContrib*100) : 0});
+  }
+  return {final:val, totalContrib, totalFees, sched};
+}
+
+/* ── Recalc & render ──────────────────────────────────────────────────────── */
+function recalc(){
+  const years  = parseInt(document.getElementById('horizon').value)||20;
+  const labels = Array.from({length:years},(_,i)=>'Yr '+(i+1));
+  const active = allFunds.filter(f => selectedFunds.has(f.code));
+
+  if(!active.length){
+    ['mFinal','mContrib','mFees','mGain'].forEach(id => document.getElementById(id).textContent='—');
+    if(growthChart){ growthChart.data.datasets=[]; growthChart.update(); }
+    return;
+  }
+
+  let bestFund=active[0], bestRes=null;
+  const datasets=[], legEl=document.getElementById('chartLegend');
+  legEl.innerHTML='';
+
+  active.forEach(f => {
+    const res = calcGrowth(f);
+    if(!bestRes||res.final>bestRes.final){ bestFund=f; bestRes=res; }
+    datasets.push({
+      label: f.name,
+      data: res.sched.map(s=>s.val),
+      borderColor: f.color,
+      backgroundColor: f.color+'18',
+      borderWidth: 2,
+      pointRadius: 0,
+      pointHoverRadius: 4,
+      fill: false,
+      tension: 0.4,
+    });
+    const s = document.createElement('span');
+    s.innerHTML = `<span class="swatch" style="background:${f.color}"></span>${f.name}`;
+    legEl.appendChild(s);
+  });
+
+  const r = bestRes;
+  const g = Math.round(r.final - r.totalContrib);
+  document.getElementById('mFinal').textContent = fmt(r.final);
+  document.getElementById('mFinalSub').textContent = bestFund.name;
+  document.getElementById('mContrib').textContent = fmt(r.totalContrib);
+  document.getElementById('mFees').textContent = fmt(r.totalFees);
+  const gEl = document.getElementById('mGain');
+  gEl.textContent = (g>=0?'+':'')+fmt(g);
+  gEl.className = 'metric-val '+(g>=0?'pos':'neg');
+
+  if(growthChart) growthChart.destroy();
+  growthChart = new Chart(document.getElementById('growthChart'),{
+    type:'line',
+    data:{labels, datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fmt(ctx.raw)}}},
+      scales:{
+        x:{grid:{color:'rgba(128,128,128,.1)'},ticks:{font:{size:11},color:'#888',maxTicksLimit:12}},
+        y:{grid:{color:'rgba(128,128,128,.1)'},ticks:{font:{size:11},color:'#888',callback:v=>'$'+Math.round(v/1000)+'k'}}
+      }
+    }
+  });
+
+  // Schedule table (best fund)
+  document.getElementById('schedFundName').textContent = '— ' + bestFund.name;
+  const tbody = document.getElementById('schedBody');
+  tbody.innerHTML='';
+  r.sched.forEach(row => {
+    const tr = document.createElement('tr');
+    const gClass = row.gain>=0?'pos':'neg';
+    tr.innerHTML = `<td>${row.year}</td><td class="num">${fmt(row.contrib)}</td><td class="num" style="color:var(--red)">-${fmt(row.fees)}</td><td class="num" style="font-weight:500">${fmt(row.val)}</td><td class="num ${gClass}">${row.gain>=0?'+':''}${fmt(row.gain)}</td><td class="num ${gClass}">${fmtP(row.gainPct)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ── Compare page ─────────────────────────────────────────────────────────── */
+function renderCompare(){
+  const INIT=10000, YEARS=20;
+  const results = allFunds.map(f => {
+    const netR = (f.ret/100)-(f.mer/100);
+    const fv = INIT * Math.pow(1+netR, YEARS);
+    return {...f, fv:Math.round(fv), gain:Math.round(fv-INIT)};
+  }).sort((a,b)=>b.fv-a.fv);
+
+  const tbody = document.getElementById('compareBody');
+  tbody.innerHTML='';
+  results.forEach((r,i) => {
+    const tr = document.createElement('tr');
+    const netR = r.ret - r.mer;
+    const badge = i===0 ? '<span class="badge badge-green"><i class="fa-solid fa-trophy"></i> Best</span>' : '';
+    tr.innerHTML = `<td>${r.name} ${badge}</td><td>${r.bank}</td><td class="num" style="color:var(--green)">${r.ret}%</td><td class="num" style="color:var(--red)">-${r.mer}%</td><td class="num" style="font-weight:500">${netR.toFixed(2)}%</td><td class="num" style="font-weight:500">${fmt(r.fv)}</td><td class="num pos">+${fmt(r.gain)}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  if(compareChart) compareChart.destroy();
+  compareChart = new Chart(document.getElementById('compareChart'),{
+    type:'bar',
+    data:{
+      labels: results.map(r=>r.name),
+      datasets:[{
+        label:'20yr value of $10,000',
+        data: results.map(r=>r.fv),
+        backgroundColor: results.map(r=>r.color+'cc'),
+        borderColor: results.map(r=>r.color),
+        borderWidth: 1.5,
+        borderRadius: 4,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.raw)}}},
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:11},color:'#888'}},
+        y:{grid:{color:'rgba(128,128,128,.1)'},ticks:{font:{size:11},color:'#888',callback:v=>'$'+Math.round(v/1000)+'k'}}
+      }
+    }
+  });
+}
+
+/* ── Portfolio page ───────────────────────────────────────────────────────── */
+async function loadPortfolio(){
+  const res = await fetch('/api/portfolio/summary');
+  const data = await res.json();
+
+  let totInv=0, totVal=0;
+  data.forEach(r => { if(r.current_value!==null){ totInv+=r.net_invested; totVal+=r.current_value; } });
+  const totGain = totVal - totInv;
+
+  document.getElementById('portMetrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Total invested</div><div class="metric-val">${fmt(totInv)}</div></div>
+    <div class="metric"><div class="metric-label">Current value</div><div class="metric-val">${fmt(totVal)}</div></div>
+    <div class="metric"><div class="metric-label">Total return</div><div class="metric-val ${totGain>=0?'pos':'neg'}">${totGain>=0?'+':''}${fmt(totGain)}</div></div>
+    <div class="metric"><div class="metric-label">Return %</div><div class="metric-val ${totGain>=0?'pos':'neg'}">${totInv>0?fmtP(totGain/totInv*100):'—'}</div></div>
+  `;
+
+  const tbody = document.getElementById('portBody');
+  tbody.innerHTML='';
+  if(!data.length){ tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--muted)">No holdings found. Use the CLI to add transactions.</td></tr>'; return; }
+  data.forEach(r => {
+    const tr = document.createElement('tr');
+    const gClass = r.gain_dollar!==null ? (r.gain_dollar>=0?'pos':'neg') : '';
+    tr.innerHTML = `
+      <td><strong>${r.fund_code}</strong><br><span style="font-size:11px;color:var(--muted)">${r.fund_name}</span></td>
+      <td>${r.bank}</td>
+      <td class="num">${r.net_units.toFixed(4)}</td>
+      <td class="num">${fmt(r.net_invested)}</td>
+      <td class="num" style="font-weight:500">${r.current_value!==null?fmt(r.current_value):'—'}</td>
+      <td class="num ${gClass}">${r.gain_dollar!==null?(r.gain_dollar>=0?'+':'')+fmt(r.gain_dollar):'—'}</td>
+      <td class="num ${gClass}">${r.gain_pct!==null?fmtP(r.gain_pct):'—'}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ── Save / load plans ────────────────────────────────────────────────────── */
+function openSavePlan(){ document.getElementById('modalBackdrop').style.display='flex'; document.getElementById('saveNameInput').focus(); }
+function closeModal(){ document.getElementById('modalBackdrop').style.display='none'; }
+
+async function savePlan(){
+  const name = document.getElementById('saveNameInput').value.trim();
+  if(!name) return;
+  const config = {
+    initAmt: document.getElementById('initAmt').value,
+    initFee: document.getElementById('initFee').value,
+    monthTop: document.getElementById('monthTop').value,
+    horizon: document.getElementById('horizon').value,
+    selectedFunds: [...selectedFunds],
+    plans,
+  };
+  const res = await fetch('/api/plans', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name, config})});
+  const data = await res.json();
+  closeModal();
+  toast('Plan "'+name+'" saved.');
+  document.getElementById('saveNameInput').value='';
+  loadSavedPlans();
+}
+
+async function loadSavedPlans(){
+  const res = await fetch('/api/plans');
+  const data = await res.json();
+  const el = document.getElementById('savedPlanNav');
+  el.innerHTML='';
+  if(!data.length){ el.innerHTML='<div style="padding:4px 10px;font-size:12px;color:var(--muted)">No saved plans.</div>'; return; }
+  data.forEach(p => {
+    const div = document.createElement('div');
+    div.className='saved-plan-item';
+    div.innerHTML=`<div><div class="sp-name">${p.name}</div><div class="sp-date">${p.created_at}</div></div><i class="fa-solid fa-trash sp-del" onclick="event.stopPropagation();deleteSavedPlan(${p.id},'${p.name}')" title="Delete"></i>`;
+    div.onclick = () => loadPlanConfig(p.config);
+    el.appendChild(div);
+  });
+}
+
+function loadPlanConfig(cfg){
+  document.getElementById('initAmt').value  = cfg.initAmt;
+  document.getElementById('initFee').value  = cfg.initFee;
+  document.getElementById('monthTop').value = cfg.monthTop;
+  document.getElementById('horizon').value  = cfg.horizon;
+  document.getElementById('hOut').textContent = cfg.horizon+' yrs';
+  selectedFunds = new Set(cfg.selectedFunds);
+  plans = cfg.plans || [];
+  renderFundGrid(); renderPlans(); recalc();
+  showPage('planner', document.querySelector('.nav-item'));
+  toast('Plan loaded.');
+}
+
+async function deleteSavedPlan(id, name){
+  await fetch('/api/plans/'+id, {method:'DELETE'});
+  toast('"'+name+'" deleted.');
+  loadSavedPlans();
+}
+
+/* ── Init ─────────────────────────────────────────────────────────────────── */
+window.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+renderFundGrid();
+renderPlans();
+recalc();
+renderCompare();
+loadCustomFunds();
+loadSavedPlans();
+</script>
+</body>
+</html>
